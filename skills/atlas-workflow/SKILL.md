@@ -32,7 +32,7 @@ Research & Content: Lock outline, tone, and source schema -> parallel Workers ga
 4. Google AI Pro Model & Effort Routing
 Planning, architecture, complex debugging: Gemini 4 Neon (High).
 99% of daily coding, editing, writing, docs: Gemini 4 Neon (Medium) — default to protect Pro quota.
-Quota stretching: Use Orchestrator (planner + fast executor) for large repo reads or repetitive small edits.
+Quota stretching: Use Orchestrator (Neon + Hydrogen, planner + fast executor) for large repo reads or repetitive small edits.
 Bulk filtering / scoring / classification: Never burn Neon reasoning tokens; delegate to decision-triage (gemini-decision-1, $0.00 output cost).
 Parallel batch work (/swarm): Reserve strictly for independent, high-value batches after filtering to Top N winners. Never use /swarm on small everyday tasks.
 5. Contract-First & Verification-First Execution
@@ -40,28 +40,23 @@ Contract-First (before implementation): For any >3-file change, multi-agent task
 Code: interfaces, types, schemas, API boundaries, and core invariants.
 Ops / Content: output schema, required structure, tone/length bounds, and forbidden claims.
 Verification-First (before editing): Lock at least one concrete verification check up front (test command, typecheck/lint, doctor health check, visual QA rubric, or source-verification checklist). Never "figure out how to test" after writing code.
-Circuit Breaker: In any edit -> verify -> fix loop, cap consecutive failing attempts on the same root cause at 3 iterations. If still failing, stop looping, report the exact failure evidence and root-cause hypotheses, and ask for direction instead of burning quota.
-6. 5-Layer Mechanical Enforcement & Agent-Friendly Architecture (Dune + pstack)
+Loop Circuit Breaker: Cap autonomous edit -> verify -> fix loops at 3 consecutive failed attempts on the same failure mode. If still red after 3 rounds, stop immediately, report root-cause hypotheses and attempted fixes, and ask the user before spending more quota.
+6. 5-Layer Enforcement Stack & Agent-Friendly Architecture (Dune + pstack)
 
-Enforce boundaries at the highest deterministic layer possible:
+Enforce boundaries from strongest to weakest: 1. Codebase structure > 2. Static analysis (lint/compiler/CI) > 3. Rules & Hooks > 4. Skills > 5. Prose style guides
 
-Codebase Structure (module boundaries, visibility, directory ownership)
-Static Analysis (types, compiler checks, linters, CI gates)
-Rules & Hooks (AGENTS.md + hooks.json deterministic gates)
-Skills (on-demand procedural runbooks)
-Prose Guidelines (soft conventions only)
-
-Never rely on prose alone when Layers 1–3 can block violations mechanically. Follow Dune + pstack discipline:
-
-Make the right path require fewer decisions than shortcuts.
-Keep one explicit writer for any persisted state.
-Prefer adding isolated new files for new features instead of stacking branches in shared root files.
-Split large changes into small, independently verifiable steps/PRs (pstack).
-Explicitly declare and review any architectural exception.
+Never rely only on prose instructions when a boundary can be enforced mechanically via the top 3 layers.
+Dune + pstack principles:
+Make the conventional path require fewer decisions than a shortcut.
+Keep one obvious writer for every durable state/value.
+Prefer adding isolated new files for new features/pages/jobs rather than piling branches into shared root files.
+Split large changes into small, independently verifiable steps/PRs over giant diffs in shared core files.
+Treat any architectural exception as narrow, explicit, and review-worthy.
 7. Pre-Flight Alignment & Cold-Eyes Review
-Pre-Flight Alignment: Before touching >3 files, changing schemas/contracts, or running high-impact ops, ask 3–5 sharp boundary/edge-case questions to lock intent before executing.
-Cold-Eyes Review: Before final delivery, run end-to-end self-verification, then perform one adversarial pass hunting specifically for bugs, silent failure modes, regressions, missing edge cases, and unverified claims.
-8. Non-Negotiable Safety Red Lines
-Draft-Only: Never auto-send real emails, DMs, or SMS messages, and never publish live production/external actions without an explicit human approval gate.
-Branch Protection: Never push directly to main or master.
-Zero Fabrication: Never invent external facts, metrics, URLs, or contact details; cite observed sources only.
+Pre-flight: Before any >3-file or high-impact change, ask 3–5 sharp clarifying questions (like /grill-me) covering hidden assumptions, edge cases, and acceptance criteria.
+Cold-eyes review: Before delivering any major plan, implementation, or automated pipeline output, run a skeptical reviewer pass (via Claude Fable in T3 Code, or an independent research / self subagent) to catch the top 3 hidden assumptions, failure modes, secret leaks, or invariant violations.
+8. Non-Negotiable Safety Guardrails
+Draft-only by default: Never automatically publish live site changes, push directly to main/master, or send live emails, DMs, or SMS without explicit user approval.
+No hardcoded secrets: Never write private keys or hardcoded API keys into source files; always use environment variables.
+Zero fabricated data: Every contact, URL, handle, metric, or factual citation must come verbatim from a verified source.
+Antigravity native hook enforcement: Enforce hard gates via Antigravity native named hooks (~/.gemini/config/hooks.json or .agents/hooks.json) using stdin/stdout JSON and exit 0 with {"decision": "deny", "reason": "..."} (never non-zero exit codes, which fail-open on user/workspace hooks).
